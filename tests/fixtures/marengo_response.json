@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"embeddingScope": "clip", "embeddingOption": "visual", "startSec": 4.25, "endSec": 8, "embedding": [0.2]},
+    {"embeddingScope": "asset", "embeddingOption": "visual", "startSec": 0, "endSec": 8, "embedding": [0.5]},
+    {"embeddingScope": "clip", "embeddingOption": "audio", "startSec": 0, "endSec": 4.25, "embedding": [0.1]},
+    {"embeddingScope": "clip", "embeddingOption": "visual", "startSec": 0, "endSec": 4.25, "embedding": [0.3]}
+  ]
+}
