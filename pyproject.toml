@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frameflow"
+version = "0.1.0"
+description = "Find video moments from plain-language descriptions."
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]

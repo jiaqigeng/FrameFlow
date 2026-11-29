@@ -1,15 +1,9 @@
 # FrameFlow
 
-FrameFlow is a planned video platform for uploading and streaming large videos, reading a summary, and finding the moment a topic comes up.
+FrameFlow’s goal is to find a moment described in plain words and return the matching clip with its timestamp in the source video.
 
-## Upload, processing, and playback
+## Repository layout
 
-- Users will upload large video files directly from their browsers to Amazon S3.
-- Amazon SQS will queue processing jobs. Distributed workers will pick up each job and use FFmpeg to transcode the video into multiple resolutions in the background.
-- Viewers will stream the processed videos through Amazon CloudFront.
-
-## Understanding and searching videos
-
-- FrameFlow will transcribe spoken audio and generate a summary for each video.
-- Viewers will be able to search by meaning. FrameFlow will match a query against embeddings of timestamped transcript segments stored in PostgreSQL with pgvector. For example, a search for “How do I roll back a release?” could take a viewer to 08:42, where the speaker explains how to restore the previous version.
-- Fine-tuned machine learning models will classify videos by their content.
+- `src/frameflow/` contains the Python package scaffold. `ingest.py`, `understand.py`, `embeddings.py`, and `store.py` cover the indexing pipeline. `search.py` and `clip.py` cover retrieval and playback excerpts. `cli.py` is reserved for the command-line interface.
+- `tests/test_search.py` is reserved for search tests. `tests/fixtures/queries.json` will hold queries and expected time ranges as test cases are added.
+- `AGENTS.md` records the project goals.

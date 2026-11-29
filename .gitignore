@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+/build/
+/dist/
+.env
+.env.*
+!.env.example
+
+# Generated files left in the workspace when switching from the web prototype
+node_modules/
+.next/
+.amplify-hosting/
+next-env.d.ts
+*.tsbuildinfo
