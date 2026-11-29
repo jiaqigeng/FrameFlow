@@ -3,7 +3,6 @@
 import argparse
 import json
 from pathlib import Path, PurePosixPath
-import re
 import sys
 from uuid import uuid4
 
@@ -12,8 +11,6 @@ from boto3.exceptions import S3UploadFailedError
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from .ingest import extract_segments
-from .marengo import wait_for_result
 from .media import s3_video_duration, video_duration
 from .nova import MODEL_ID, estimate_segments
 
@@ -133,12 +130,6 @@ def run_segments(args):
     region = session.region_name
     if not region:
         raise ValueError("Configure your AWS profile with the project's selected Region.")
-    if args.resume:
-        if not re.fullmatch(rf"arn:aws:bedrock:{re.escape(region)}:[0-9]{{12}}:async-invoke/[a-z0-9]{{12}}", args.resume):
-            raise ValueError(f"Supply a Bedrock async invocation ARN from {region}.")
-        runtime = session.client("bedrock-runtime", region_name=region)
-        uri, payload = wait_for_result(runtime, project_s3(session), args.resume, timeout_seconds=args.timeout)
-        return {"invocationArn": args.resume, "outputUri": uri, "segments": extract_segments(payload)}
     if region not in NOVA_REGIONS:
         raise ValueError(f"Nova Lite v1 has no in-Region video endpoint in {region}.")
     source, video_format, report = prepare_video(session, args.video, args.bucket)
@@ -156,18 +147,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="frameflow", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     segments = commands.add_parser("segments", help="Estimate visual scene times as JSON.")
-    source = segments.add_mutually_exclusive_group(required=True)
-    source.add_argument("video", nargs="?", help="Local video path or s3://bucket/key.")
-    source.add_argument("--resume", metavar="JOB_ARN", help="Retrieve a previous Marengo job.")
+    segments.add_argument("video", help="Local video path or s3://bucket/key.")
     segments.add_argument("--bucket", help="Upload the local video to this project-owned S3 bucket.")
     segments.add_argument("--profile", help="AWS CLI profile (defaults to the SDK's profile).")
     segments.add_argument("--timeout", type=int, default=3600, metavar="SECONDS",
-                          help="Nova read timeout or legacy job polling timeout (default: 3600).")
+                          help="Nova read timeout in seconds (default: 3600).")
     args = parser.parse_args(argv)
-    if args.timeout < 0 or (not args.resume and args.timeout == 0):
-        parser.error("--timeout must be positive for a video and nonnegative for --resume.")
-    if args.resume and args.bucket:
-        parser.error("--bucket only applies when submitting a video.")
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive.")
     try:
         result = run_segments(args)
     except (BotoCoreError, ClientError, S3UploadFailedError, OSError, RuntimeError, ValueError) as exc:

@@ -15,7 +15,6 @@ from frameflow.cli import MAX_INLINE_BYTES, MAX_S3_BYTES, main
 REGION = "us-east-2"
 OWNER = "123456789012"
 BUCKET = "frameflow-unit-tests"
-ARN = f"arn:aws:bedrock:us-east-1:{OWNER}:async-invoke/job123456789"
 
 
 class SegmentsCLITests(unittest.TestCase):
@@ -35,14 +34,6 @@ class SegmentsCLITests(unittest.TestCase):
                 {"startSec": 0, "endSec": 4.25}, {"startSec": 4.25, "endSec": 8},
             ]})}]}},
         }
-        self.runtime.get_async_invoke.return_value = {
-            "status": "Completed",
-            "outputDataConfig": {"s3OutputDataConfig": {
-                "s3Uri": f"s3://{BUCKET}/frameflow/results", "bucketOwner": OWNER,
-            }},
-        }
-        fixture = (Path(__file__).parent / "fixtures" / "marengo_response.json").read_bytes()
-        self.s3.get_object.side_effect = lambda **kwargs: {"Body": io.BytesIO(fixture)}
 
     def invoke(self, *args):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -76,7 +67,6 @@ class SegmentsCLITests(unittest.TestCase):
                 self.assertRegex(key, r"^frameflow/uploads/[^/]+/source\.mp4$")
                 self.assertEqual(uploaded[key], data)
                 self.assertEqual(report["modelId"], "amazon.nova-lite-v1:0")
-                self.assertNotIn("invocationArn", report)
                 self.assertEqual(report["segments"], [
                     {"startSec": 0, "endSec": 4.25}, {"startSec": 4.25, "endSec": 8},
                 ])
@@ -164,19 +154,6 @@ class SegmentsCLITests(unittest.TestCase):
         self.assertEqual(self.request_video()["format"], "webm")
         duration.assert_called_once_with(self.s3, BUCKET, "opaque-object-key", OWNER,
                                          self.s3.head_object.return_value, "webm")
-
-    def test_resume_reads_result_without_uploading_or_submitting_again(self):
-        self.session.region_name = "us-east-1"
-        status, output, stderr = self.invoke("--resume", ARN)
-        self.assertEqual(status, 0, stderr)
-        result = json.loads(output)
-        self.assertEqual(result["invocationArn"], ARN)
-        self.assertEqual(result["outputUri"], f"s3://{BUCKET}/frameflow/results/job123456789/output.json")
-        self.assertEqual(len(result["segments"]), 2)
-        self.s3.upload_file.assert_not_called()
-        self.runtime.converse.assert_not_called()
-        self.runtime.start_async_invoke.assert_not_called()
-        self.runtime.get_async_invoke.assert_called_once_with(invocationArn=ARN)
 
     @patch("frameflow.cli.video_duration", return_value=8.0)
     def test_rejects_bucket_in_another_region_before_upload(self, duration):

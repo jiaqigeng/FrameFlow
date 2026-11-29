@@ -36,12 +36,6 @@ FrameFlow measures playback duration from the source video before inference. For
 ]
 ```
 
-To retrieve results for a **previously submitted Marengo job**, use its original profile, Region, and job ARN:
-
-```sh
-frameflow segments --resume "JOB_ARN" --profile ORIGINAL_PROFILE
-```
-
 ## Tests
 
 Run from the repository root after installation. The tests use synthetic data and mocked AWS responses.
