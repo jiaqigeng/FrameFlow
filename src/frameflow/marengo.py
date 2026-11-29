@@ -1,33 +1,8 @@
-"""Submit and read Marengo video segmentation jobs on Amazon Bedrock."""
+"""Retrieve results for existing Marengo jobs."""
 
 import json
 import time
 from contextlib import closing
-
-
-MODEL_ID = "twelvelabs.marengo-embed-3-0-v1:0"
-
-
-def start_job(runtime, source_uri: str, output_uri: str, *, bucket_owner: str) -> str:
-    """Request timestamped visual embeddings for shots in the entire video."""
-    response = runtime.start_async_invoke(
-        modelId=MODEL_ID,
-        modelInput={
-            "inputType": "video",
-            "video": {
-                "mediaSource": {
-                    "s3Location": {"uri": source_uri, "bucketOwner": bucket_owner},
-                },
-                "segmentation": {"method": "dynamic", "dynamic": {"minDurationSec": 4}},
-                "embeddingScope": ["clip"],
-                "embeddingOption": ["visual"],
-            },
-        },
-        outputDataConfig={
-            "s3OutputDataConfig": {"s3Uri": output_uri, "bucketOwner": bucket_owner},
-        },
-    )
-    return response["invocationArn"]
 
 
 def wait_for_result(

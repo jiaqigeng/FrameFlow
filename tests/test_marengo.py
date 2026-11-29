@@ -3,44 +3,17 @@ import json
 import unittest
 from unittest.mock import Mock
 
-import boto3
-from botocore.stub import Stubber
-
-from frameflow.marengo import start_job, wait_for_result
+from frameflow.marengo import wait_for_result
 
 
 REGION = "us-east-1"
 OWNER = "123456789012"
 JOB_ID = "abcd1234efgh"
 ARN = f"arn:aws:bedrock:{REGION}:{OWNER}:async-invoke/{JOB_ID}"
-SOURCE_URI = "s3://frameflow-test/input/film.mp4"
 OUTPUT_PREFIX = "s3://frameflow-test/runs/one"
 
 
 class MarengoTests(unittest.TestCase):
-    def test_starts_in_region_job_for_dynamic_visual_clips(self):
-        runtime = boto3.client("bedrock-runtime", region_name=REGION,
-                               aws_access_key_id="test", aws_secret_access_key="test")
-        expected = {
-            "modelId": "twelvelabs.marengo-embed-3-0-v1:0",
-            "modelInput": {
-                "inputType": "video",
-                "video": {
-                    "mediaSource": {"s3Location": {"uri": SOURCE_URI, "bucketOwner": OWNER}},
-                    "segmentation": {"method": "dynamic", "dynamic": {"minDurationSec": 4}},
-                    "embeddingScope": ["clip"],
-                    "embeddingOption": ["visual"],
-                },
-            },
-            "outputDataConfig": {"s3OutputDataConfig": {
-                "s3Uri": OUTPUT_PREFIX, "bucketOwner": OWNER,
-            }},
-        }
-        with Stubber(runtime) as stub:
-            stub.add_response("start_async_invoke", {"invocationArn": ARN}, expected)
-            self.assertEqual(start_job(runtime, SOURCE_URI, OUTPUT_PREFIX, bucket_owner=OWNER), ARN)
-            stub.assert_no_pending_responses()
-
     def test_polls_and_reads_only_this_jobs_output_under_prefix(self):
         for reported_uri in (OUTPUT_PREFIX, f"{OUTPUT_PREFIX}/{JOB_ID}/"):
             with self.subTest(reported_uri=reported_uri):

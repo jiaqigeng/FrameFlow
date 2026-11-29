@@ -1,51 +1,50 @@
 # FrameFlow
 
-FrameFlow's first feature uploads a video to S3 and returns the start and end of each visual shot in seconds. It uses TwelveLabs Marengo Embed 3.0 on Amazon Bedrock with dynamic segmentation and a four-second minimum. A conversation filmed from several angles can produce several shots. The longer-term goal is to find moments by describing them in plain words.
+FrameFlow's segmentation command sends a video to Amazon Nova Lite v1 on Bedrock and returns estimated visual scene boundaries in seconds. A conversation filmed from multiple angles can form one scene. Nova samples video frames, so brief events and exact cuts may fall between samples. The longer-term goal is to find moments by describing them in plain words. [Nova video understanding](https://docs.aws.amazon.com/nova/latest/userguide/modalities-video.html)
 
-## Run segmentation
+## Run in Ohio
 
-1. Confirm the project's selected Region in **AWS Settings → View all projects → Overview → Additional Info → Region**. The CLI uses the Region configured for the selected AWS profile. AWS lists in-Region asynchronous Marengo video inference in `us-east-1`, `eu-west-1`, and `ap-northeast-2`. Projects in Ohio (`us-east-2`) cannot run this model in their selected Region. [AWS model availability and lifecycle](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-twelvelabs-marengo-embed-3-0.html)
-2. Have an active AWS session, access to Marengo on Bedrock, and an existing general-purpose S3 bucket owned by your project in that Region. The CLI checks the bucket owner and Region. It needs bucket metadata access, read/write access to the video and job objects, and permission to invoke Marengo and read the job status. [Bedrock asynchronous invocation](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_StartAsyncInvoke.html)
-3. Install the CLI with Python 3.10 or later. With a Python virtual environment active, run:
+Use an active AWS profile for your project with permission to invoke `amazon.nova-lite-v1:0`. The CLI calls the base model in the profile's selected Region. US East (Ohio), `us-east-2`, supports this model directly. In AWS Settings you can find the selected Region under **Projects → Overview → Additional info**. [Nova Lite Region availability](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-lite.html)
+
+With Python 3.10 or later and a virtual environment active, install from the repository root:
 
 ```sh
 python -m pip install -e .
 ```
 
-Upload a local video and save its timestamps. Replace the path and bucket with your own values:
+For a local video up to 18 MB, send it directly to Bedrock and save the result. This path requires no S3 bucket:
 
 ```sh
-frameflow segments "path/to/video.mp4" --bucket YOUR_BUCKET --profile frameflow > segments.json
+frameflow segments "path/to/video.mp4" --profile frameflow > segments.json
 ```
 
-For a video already in your project bucket:
+For files up to 1 GB, supply a project-owned S3 bucket in the same Region. You can also reuse a video already in that bucket. The CLI sets the video MIME type on upload and checks the content type of existing objects:
 
 ```sh
+frameflow segments "path/to/video.mp4" --bucket YOUR_BUCKET --profile frameflow
 frameflow segments "s3://YOUR_BUCKET/videos/example.mp4" --profile frameflow
 ```
 
-Progress and the job ARN go to standard error. On success, standard output contains a JSON object with the job ARN, the S3 output URI, and chronological shot boundaries. New submissions also include the source URI. For example, the `segments` field can contain:
+Each upload gets a unique key under `frameflow/uploads/`. The CLI prints its S3 URI to standard error, so you can reuse the object if inference fails. Uploads stay in the bucket until you remove them or a lifecycle rule expires them. Inference uses Bedrock capacity and S3 storage may incur charges.
+
+FrameFlow measures playback duration from the source video before inference. For existing S3 objects it reads container metadata with authenticated byte-range requests. The JSON result includes the source location, model ID, measured `durationSec`, and estimated scene intervals. In a live test, an eight-second video cut from a potted plant to a sailboat at 4.0 seconds. Nova estimated the transition at 3.2 seconds and FrameFlow anchored the last endpoint to the measured duration:
 
 ```json
 [
-  {"startSec": 0.0, "endSec": 4.25},
-  {"startSec": 4.25, "endSec": 9.1}
+  {"startSec": 0, "endSec": 3.2},
+  {"startSec": 3.2, "endSec": 8}
 ]
 ```
 
-## Resume and stored files
-
-The CLI waits up to an hour by default. Set `--timeout SECONDS` to change the polling window. If you interrupt the command or the wait expires, reuse the printed ARN to retrieve the same job:
+To retrieve results for a **previously submitted Marengo job**, use its original profile, Region, and job ARN:
 
 ```sh
-frameflow segments --resume "JOB_ARN" --profile frameflow
+frameflow segments --resume "JOB_ARN" --profile ORIGINAL_PROFILE
 ```
-
-Each local upload gets its own key under `frameflow/uploads/`. Bedrock writes its raw embeddings and job metadata under `frameflow/results/`. If submission fails after upload, use the printed S3 URI to retry. The uploaded source and Bedrock output stay in your bucket until you remove them or a lifecycle rule expires them. Bedrock inference and S3 usage may incur charges. [Marengo inputs and outputs](https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-marengo-3.html)
 
 ## Tests
 
-Run the suite from the repository root after installation. Tests exercise the CLI, AWS request shapes, and timestamp parsing using synthetic data and mocked AWS calls.
+Run from the repository root after installation. The tests use synthetic data and mocked AWS responses.
 
 ```sh
 python -m unittest discover -s tests -v
