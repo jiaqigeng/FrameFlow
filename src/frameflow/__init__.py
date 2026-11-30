@@ -1,1 +1,1 @@
-"""Find video moments from plain-language descriptions."""
+"""Media probing helpers for FrameFlow."""

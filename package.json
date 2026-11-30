@@ -1,0 +1,17 @@
+{
+  "name": "frameflow",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "workspaces": ["apps/api", "apps/web"],
+  "scripts": {
+    "dev:api": "npm run dev --workspace @frameflow/api",
+    "dev:web": "npm run dev --workspace @frameflow/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces --if-present",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}

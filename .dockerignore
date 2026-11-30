@@ -1,0 +1,12 @@
+# Only the two workspaces and their smoke check are needed to build local images.
+**
+!package.json
+!package-lock.json
+!apps/api/package.json
+!apps/api/tsconfig.json
+!apps/api/src/**
+!apps/web/package.json
+!apps/web/tsconfig.json
+!apps/web/app/**
+!scripts/smoke.mjs
+**/.env*

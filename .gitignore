@@ -5,14 +5,13 @@ __pycache__/
 *.egg-info/
 /build/
 /dist/
-/segments.json
 .env
 .env.*
 !.env.example
 
-# Generated files left in the workspace when switching from the web prototype
 node_modules/
 .next/
-.amplify-hosting/
 next-env.d.ts
 *.tsbuildinfo
+apps/*/dist/
+/artifacts/

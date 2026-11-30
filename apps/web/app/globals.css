@@ -1,0 +1,52 @@
+:root {
+  color-scheme: light;
+  font-family: "Inter", "Segoe UI", sans-serif;
+  background: #f7f6f1;
+  color: #202c27;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: min(32rem, calc(100% - 3rem));
+  margin: clamp(3rem, 14vh, 8rem) auto;
+}
+
+h1 {
+  margin: 0 0 2rem;
+  font-size: clamp(2.75rem, 9vw, 4.5rem);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+}
+
+section {
+  padding: 1.5rem;
+  border: 1px solid #d5d9d2;
+  border-radius: 0.75rem;
+  background: #fffefa;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+}
+
+p::before {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.connected { color: #246742; }
+.unavailable { color: #8b481d; }

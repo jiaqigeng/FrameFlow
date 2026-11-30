@@ -1,4 +1,4 @@
-"""Measure the source playback duration before asking Nova to estimate scenes."""
+"""Measure playback duration from local or S3 video container metadata."""
 
 from contextlib import closing
 import io

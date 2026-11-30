@@ -1,45 +1,44 @@
 # FrameFlow
 
-FrameFlow's segmentation command sends a video to Amazon Nova Lite v1 on Bedrock and returns estimated visual scene boundaries in seconds. A conversation filmed from multiple angles can form one scene. Nova samples video frames, so brief events and exact cuts may fall between samples. The longer-term goal is to find moments by describing them in plain words. [Nova video understanding](https://docs.aws.amazon.com/nova/latest/userguide/modalities-video.html)
+FrameFlow is building text and image search for video. The goal is to describe a moment or supply a reference image, find a matching segment, and jump to its timestamp.
 
-## Run in Ohio
+The current local stack has a Next.js status page, a NestJS health endpoint, and PostgreSQL 17 with pgvector. The first cloud release targets January 1, 2027 and adds authenticated upload, indexing, search, playback, and a baseline evaluation. [Implementation plan](PLAN.md) · [Progress and verification](docs/progress.md)
 
-Use an active AWS profile for your project with permission to invoke `amazon.nova-lite-v1:0`. The CLI calls the base model in the profile's selected Region. US East (Ohio), `us-east-2`, supports this model directly. In AWS Settings you can find the selected Region under **Projects → Overview → Additional info**. [Nova Lite Region availability](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-nova-lite.html)
+## Start the local stack
 
-With Python 3.10 or later and a virtual environment active, install from the repository root:
+Use Docker with the Linux engine running and the Compose plugin. Run commands from the repository root. On first setup, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` to a local development password. PostgreSQL applies it when creating the database volume. Host ports can also be set in that file.
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```sh
+docker compose up --build --wait
+docker compose exec -T web node /workspace/scripts/smoke.mjs
+```
+
+Open the [local status page](http://127.0.0.1:3000). It should show **API connected**. The [health endpoint](http://127.0.0.1:3001/health) returns `{"status":"ok"}`. Compose waits for the database to accept a pgvector query. The smoke command checks the API response and the page rendered by the web server.
+
+Use `docker compose down` to stop the stack and retain its database. No AWS credentials or GPU are needed.
+
+## Develop the web app and API
+
+With Node.js 24 and npm installed, install dependencies and run the checks from the repository root.
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+Start `npm run dev:api` and `npm run dev:web` in separate terminals. The status page reads the API at `http://127.0.0.1:3001` by default. Set `API_BASE_URL` for the web process if the API listens elsewhere. Run `npm run smoke` in a third terminal. For this host check, export `API_PORT` and `WEB_PORT` if you changed the listening ports. For the Compose setup, use the container smoke command above.
+
+## Test the media-duration reader
+
+The Python library reads video duration from a local file or an S3 object using a supplied client. Its tests generate a tiny video and simulate S3 byte-range reads. Run them from an active Python 3.10+ virtual environment.
 
 ```sh
 python -m pip install -e .
-```
-
-For a local video up to 18 MB, send it directly to Bedrock and save the result. This path requires no S3 bucket:
-
-```sh
-frameflow segments "path/to/video.mp4" --profile frameflow > segments.json
-```
-
-For files up to 1 GB, supply a project-owned S3 bucket in the same Region. You can also reuse a video already in that bucket. The CLI sets the video MIME type on upload and checks the content type of existing objects:
-
-```sh
-frameflow segments "path/to/video.mp4" --bucket YOUR_BUCKET --profile frameflow
-frameflow segments "s3://YOUR_BUCKET/videos/example.mp4" --profile frameflow
-```
-
-Each upload gets a unique key under `frameflow/uploads/`. The CLI prints its S3 URI to standard error, so you can reuse the object if inference fails. Uploads stay in the bucket until you remove them or a lifecycle rule expires them. Inference uses Bedrock capacity and S3 storage may incur charges.
-
-FrameFlow measures playback duration from the source video before inference. For existing S3 objects it reads container metadata with authenticated byte-range requests. The JSON result includes the source location, model ID, measured `durationSec`, and estimated scene intervals. In a live test, an eight-second video cut from a potted plant to a sailboat at 4.0 seconds. Nova estimated the transition at 3.2 seconds and FrameFlow anchored the last endpoint to the measured duration:
-
-```json
-[
-  {"startSec": 0, "endSec": 3.2},
-  {"startSec": 3.2, "endSec": 8}
-]
-```
-
-## Tests
-
-Run from the repository root after installation. The tests use synthetic data and mocked AWS responses.
-
-```sh
 python -m unittest discover -s tests -v
 ```
