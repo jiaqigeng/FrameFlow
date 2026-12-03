@@ -10,7 +10,7 @@ The local foundation and the Week 1 cloud acceptance test passed. A signed-in br
 | Local database | Compose applies migration 1 for users, videos, upload sessions and jobs. The local schema and pgvector are verified. |
 | Video processing | A tested Python library probes local and S3 video duration. The indexing worker, segment storage and search remain scheduled work. Local media stays outside Git and the Docker build. |
 | Infrastructure and ML | Private RDS, S3, SQS, ECR and Cognito are live in Ohio. Sign-in and upload are verified. The indexing worker and GPU inference are later milestones. |
-| CI | A GitHub Actions workflow runs type checks, API tests, a Compose build and smoke, and full Python test discovery. Local checks are recorded below. A hosted CI run is pending. |
+| CI | The [hosted Week 1 workflow](https://github.com/jiaqigeng/FrameFlow/actions/runs/47039995075) passed the type checks, PostgreSQL integration and migration tests, web tests, Compose build and smoke check, and Python tests. |
 
 [Local setup and commands](../README.md) · [Decision on service boundaries and the selected Region](adr/0001-local-foundation.md)
 
@@ -96,4 +96,6 @@ All nine API tests and five web tests passed, including PostgreSQL rollback when
 
 The cloud upload acceptance test passed. A subsequent user upload also completed against local PostgreSQL, and S3 confirmed its 6,112,832-byte object. Ohio Service Quotas now shows **4 applied On-Demand G/VT vCPUs** and the request is closed. GPU inference is scheduled for Week 2.
 
-The dataset availability review is recorded in [the evaluation notes](../eval/README.md). Those notes document one licensed test clip. Additional licensed clips still need to be documented to complete the planned test collection. The budget alert is prepared in Terraform, and AWS Budgets currently lists zero budgets for the FrameFlow project. The GitHub Actions workflow exists locally; a hosted run for these changes is still unverified.
+The dataset availability review is recorded in [the evaluation notes](../eval/README.md). Those notes document one licensed test clip. Additional licensed clips still need to be documented to complete the planned test collection. The budget alert is prepared in Terraform, and AWS Budgets listed zero budgets for the FrameFlow project at this review.
+
+On December 3, both the `apps` and `python` jobs passed on GitHub for commit `08cf063`. [GitHub Actions run](https://github.com/jiaqigeng/FrameFlow/actions/runs/47039995075)
