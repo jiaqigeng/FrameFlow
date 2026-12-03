@@ -10,12 +10,20 @@ body {
 }
 
 main {
-  width: min(32rem, calc(100% - 3rem));
+  width: min(36rem, calc(100% - 3rem));
   margin: clamp(3rem, 14vh, 8rem) auto;
 }
 
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
 h1 {
-  margin: 0 0 2rem;
+  margin: 0;
   font-size: clamp(2.75rem, 9vw, 4.5rem);
   font-weight: 650;
   letter-spacing: -0.06em;
@@ -30,17 +38,22 @@ section {
 
 h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.35rem;
 }
 
 p {
+  line-height: 1.55;
+  margin: .8rem 0;
+}
+
+.connection {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   margin: 1rem 0 0;
 }
 
-p::before {
+.connection::before {
   width: 0.65rem;
   height: 0.65rem;
   border-radius: 50%;
@@ -50,3 +63,27 @@ p::before {
 
 .connected { color: #246742; }
 .unavailable { color: #8b481d; }
+.error { color: #873a28; }
+
+button, .primary {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: .65rem 1rem;
+  background: #285a42;
+  color: white;
+  border: 1px solid #285a42;
+  border-radius: .4rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #617d35; outline-offset: 3px; }
+button:disabled { opacity: .55; cursor: default; }
+.secondary { color: #254c3d; background: transparent; border-color: #b7c6ba; }
+.upload-form { display: grid; gap: .8rem; justify-items: start; margin-top: 1.25rem; }
+input[type=file] { font: inherit; max-width: 100%; }
+.last-upload { border-top: 1px solid #d5d9d2; margin-top: 1.5rem; padding-top: .8rem; }
+.last-upload h3 { overflow-wrap: anywhere; font-size: 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }

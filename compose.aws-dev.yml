@@ -1,0 +1,16 @@
+services:
+  api:
+    environment:
+      AWS_CONFIG_FILE: /etc/frameflow-aws-config
+      AWS_EC2_METADATA_DISABLED: "true"
+    configs:
+      - source: aws_dev_config
+        target: /etc/frameflow-aws-config
+    tmpfs:
+      - /run/frameflow-aws:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=1m
+
+configs:
+  aws_dev_config:
+    content: |
+      [default]
+      credential_process = cat /run/frameflow-aws/session.json

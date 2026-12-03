@@ -5,7 +5,10 @@
   "engines": {
     "node": "24.x"
   },
-  "workspaces": ["apps/api", "apps/web"],
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
   "scripts": {
     "dev:api": "npm run dev --workspace @frameflow/api",
     "dev:web": "npm run dev --workspace @frameflow/web",
@@ -13,5 +16,8 @@
     "build": "npm run build --workspaces",
     "test": "npm test --workspaces --if-present",
     "smoke": "node scripts/smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
   }
 }

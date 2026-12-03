@@ -15,3 +15,13 @@ next-env.d.ts
 *.tsbuildinfo
 apps/*/dist/
 /artifacts/
+
+# Local Terraform provider downloads, state, previews, and developer inputs
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.txt
+*.tfvars
+*.tfvars.json
+crash*.log

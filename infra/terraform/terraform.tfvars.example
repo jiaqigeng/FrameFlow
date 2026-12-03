@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and enter the project ID shown in AWS Settings.
+project_id = "123456789012"
+
+# Enable for the Week 1 upload test when the local API needs private RDS access.
+# enable_db_tunnel = true
+
+# If you want Terraform to create a project-wide monthly AWS Budget alert,
+# enter the amount and email address you chose. Keep actual values in terraform.tfvars.
+# budget_alert = {
+#   amount_usd = 50
+#   email      = "you@example.com"
+# }

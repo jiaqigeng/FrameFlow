@@ -1,0 +1,185 @@
+openapi: 3.1.0
+info:
+  title: FrameFlow upload API
+  version: 0.1.0
+  description: The product API derives ownership from the verified Cognito access token's issuer and subject.
+servers:
+  - url: http://127.0.0.1:3001
+    description: Local API
+security:
+  - cognitoAccessToken: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API liveness
+      security: []
+      responses:
+        '200':
+          description: The API is responding.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /me:
+    get:
+      operationId: getOwner
+      summary: Resolve the signed-in user's FrameFlow owner ID
+      responses:
+        '200':
+          description: Creates the owner on first use and returns the same ID on later requests.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /uploads:
+    post:
+      operationId: initiateUpload
+      summary: Create a video and its 15-minute upload session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, sizeBytes]
+              properties:
+                fileName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: Display name. Must contain non-whitespace text and exclude ASCII control characters.
+                sizeBytes:
+                  type: integer
+                  minimum: 1
+                  maximum: 5368709120
+                  description: Actual byte length of the file for the single S3 PUT.
+      responses:
+        '201':
+          description: >
+            PUT the raw file to uploadUrl with the returned uploadHeaders and the declared Content-Length.
+            A browser sets Content-Length from the File body. Omit the API bearer token from the S3 request.
+            Call the completion endpoint after uploading.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [videoId, uploadId, uploadUrl, uploadHeaders, expiresAt]
+                properties:
+                  videoId: { $ref: '#/components/schemas/Id' }
+                  uploadId: { $ref: '#/components/schemas/Id' }
+                  uploadUrl: { type: string, format: uri }
+                  uploadHeaders:
+                    type: object
+                    required: [If-None-Match]
+                    properties:
+                      If-None-Match: { type: string, const: '*' }
+                  expiresAt:
+                    type: string
+                    format: date-time
+                    description: Deadline for completing the upload session. Start the S3 PUT promptly. The URL lifetime is also limited by the remaining lifetime of the signing credentials.
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /uploads/{uploadId}/complete:
+    post:
+      operationId: completeUpload
+      summary: Verify the owner's source object and enqueue its indexing job
+      description: >
+        The API reads the stored file size and version from S3. Duplicate completion
+        returns the original job. If queue publication fails, the committed job remains pending for retry.
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200': { $ref: '#/components/responses/VideoStatus' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The object is unavailable for verification, its size differs, or it lacks a concrete S3 version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '410':
+          description: The incomplete upload session expired.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+  /videos/{videoId}:
+    get:
+      operationId: getVideoStatus
+      summary: Read the owner's upload and indexing status
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Id' }
+      responses:
+        '200': { $ref: '#/components/responses/VideoStatus' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/Unavailable' }
+components:
+  securitySchemes:
+    cognitoAccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token for the configured user pool and web app client.
+  schemas:
+    Id: { type: string, format: uuid }
+    Error:
+      type: object
+      required: [statusCode, message]
+      properties:
+        statusCode: { type: integer }
+        message: { type: string }
+        error: { type: string }
+    Video:
+      type: object
+      required: [videoId, fileName, status, jobId, published]
+      properties:
+        videoId: { $ref: '#/components/schemas/Id' }
+        fileName: { type: string }
+        status: { type: string, enum: [awaiting_upload, expired, pending, running, succeeded, failed] }
+        jobId: { type: [string, 'null'], format: uuid }
+        published: { type: boolean, description: True once queue publication has been recorded. }
+  responses:
+    VideoStatus:
+      description: Current video and indexing job status.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Video' }
+    InvalidRequest:
+      description: A path ID or request body is invalid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: A valid Cognito access token is required.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: The requested resource is missing or belongs to a different owner.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unavailable:
+      description: A required sign-in or storage dependency is unavailable.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

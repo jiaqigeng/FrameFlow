@@ -19,10 +19,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: node --check scripts/smoke.mjs
       - name: Build and start local services
         run: docker compose --env-file .env.example up --build --wait --wait-timeout 120
+      - name: Run API, ownership and web sign-in tests with PostgreSQL
+        env:
+          FRAMEFLOW_TEST_DATABASE: "1"
+          PGHOST: 127.0.0.1
+          PGDATABASE: frameflow
+          PGUSER: frameflow
+          PGPASSWORD: replace-with-your-local-password
+        run: npm test
+      - name: Verify database migration and upload constraints
+        run: |
+          docker compose --env-file .env.example run --rm --no-deps -T migrate
+          docker compose --env-file .env.example exec -T db psql -X -v ON_ERROR_STOP=1 -U frameflow -d frameflow < tests/db/001_uploads.sql
       - name: Verify web-to-API connection
         run: docker compose --env-file .env.example exec -T web node /workspace/scripts/smoke.mjs
       - name: Stop local services

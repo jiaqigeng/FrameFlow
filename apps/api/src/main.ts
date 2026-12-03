@@ -7,6 +7,7 @@ async function main() {
   const port = getPort(process.env.PORT);
   const host = process.env.HOST || "127.0.0.1";
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
   await app.listen(port, host);
 }
 

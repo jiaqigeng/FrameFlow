@@ -9,16 +9,25 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./db/init/01-vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
     healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h 127.0.0.1 -U frameflow -d frameflow
-          -v ON_ERROR_STOP=1 -c "SELECT '[1,2]'::vector(2)" > /dev/null
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "frameflow", "-d", "frameflow"]
       interval: 5s
       timeout: 3s
       retries: 12
+
+  migrate:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: frameflow
+      PGDATABASE: frameflow
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env for local development}
+    volumes:
+      - ./db:/frameflow/db:ro
+    entrypoint: ["psql", "-X", "-f", "/frameflow/db/migrate.sql"]
 
   api:
     build:
@@ -29,9 +38,18 @@ services:
     environment:
       PORT: "3001"
       HOST: 0.0.0.0
+      PGHOST: db
+      PGDATABASE: frameflow
+      PGUSER: frameflow
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env for local development}
+      COGNITO_USER_POOL_ID: ${COGNITO_USER_POOL_ID:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+      MEDIA_BUCKET: ${MEDIA_BUCKET:-}
+      JOBS_QUEUE_URL: ${JOBS_QUEUE_URL:-}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s
@@ -48,6 +66,9 @@ services:
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       API_BASE_URL: http://api:3001
+      COGNITO_ISSUER: ${COGNITO_ISSUER:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+      COGNITO_LOGIN_ORIGIN: ${COGNITO_LOGIN_ORIGIN:-}
     depends_on:
       api:
         condition: service_healthy

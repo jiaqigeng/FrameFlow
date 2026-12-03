@@ -5,10 +5,12 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
+    "openid-client": "6.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
